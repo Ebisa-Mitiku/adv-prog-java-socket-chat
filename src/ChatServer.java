@@ -5,12 +5,16 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Step 1: Basic TCP/IP chat server using ServerSocket.
- * Accepts incoming connections and logs them with timestamps.
- * Multithreaded client handling will be added in Step 2.
+ * Multi-threaded TCP/IP chat server using ServerSocket.
+ * Supports multiple simultaneous clients, real-time broadcasting,
+ * join/leave notifications, and safe handling of unexpected disconnects.
  *
  * Usage: java ChatServer [port]
  * Default port: 5000
@@ -19,6 +23,8 @@ public class ChatServer {
     public static final int DEFAULT_PORT = 5000;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
+    // Maps lowercase username -> ClientHandler for atomic duplicate checks
+    private final ConcurrentHashMap<String, ClientHandler> clients = new ConcurrentHashMap<String, ClientHandler>();
     private final int port;
     private final AtomicBoolean running = new AtomicBoolean(true);
     private ServerSocket serverSocket;
@@ -32,7 +38,7 @@ public class ChatServer {
     }
 
     public void start() {
-        // Gracefully close ServerSocket when stopped with Ctrl+C
+        // Gracefully notify clients if server is stopped with Ctrl+C
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override
             public void run() {
@@ -50,10 +56,11 @@ public class ChatServer {
                 try {
                     Socket clientSocket = serverSocket.accept();
                     String clientAddress = clientSocket.getRemoteSocketAddress().toString();
-                    log("Accepted connection from " + clientAddress);
+                    log("Incoming connection from " + clientAddress);
 
-                    // Temporary cleanup until ClientHandler threading is added in Step 2
-                    clientSocket.close();
+                    ClientHandler handler = new ClientHandler(clientSocket, this);
+                    Thread clientThread = new Thread(handler, "ClientHandler-" + clientAddress);
+                    clientThread.start();
                 } catch (SocketException e) {
                     if (running.get()) {
                         log("Socket error while accepting client: " + e.getMessage());
@@ -67,6 +74,67 @@ public class ChatServer {
         }
     }
 
+    /**
+     * Atomically registers a client username if it is not already taken (case-insensitive).
+     */
+    public boolean registerClient(String username, ClientHandler handler) {
+        String key = username.toLowerCase();
+        return clients.putIfAbsent(key, handler) == null;
+    }
+
+    /**
+     * Removes a client handler only if it is the current owner of that username.
+     */
+    public boolean removeClient(String username, ClientHandler handler) {
+        if (username == null) {
+            return false;
+        }
+        return clients.remove(username.toLowerCase(), handler);
+    }
+
+    /**
+     * Returns a sorted snapshot of active display usernames.
+     */
+    public List<String> getActiveUsernames() {
+        List<String> names = new ArrayList<String>();
+        for (ClientHandler handler : clients.values()) {
+            String name = handler.getUsername();
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        return names;
+    }
+
+    public int getClientCount() {
+        return clients.size();
+    }
+
+    /**
+     * Broadcasts a message line to all registered clients.
+     */
+    public void broadcast(String message) {
+        for (ClientHandler handler : clients.values()) {
+            handler.sendMessage(message);
+        }
+    }
+
+    /**
+     * Broadcasts the live online user list to all clients (consumed silently by GUI).
+     */
+    public void broadcastUserList() {
+        List<String> names = getActiveUsernames();
+        StringBuilder sb = new StringBuilder("__USERS__:");
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(names.get(i));
+        }
+        broadcast(sb.toString());
+    }
+
     public void log(String message) {
         System.out.println("[" + timestamp() + "] " + message);
     }
@@ -76,6 +144,11 @@ public class ChatServer {
             return;
         }
         log("Shutting down server...");
+        broadcast("[SERVER] Server is shutting down. You have been disconnected.");
+        for (ClientHandler handler : clients.values()) {
+            handler.closeQuietly();
+        }
+        clients.clear();
         if (serverSocket != null && !serverSocket.isClosed()) {
             try {
                 serverSocket.close();
