@@ -3,9 +3,13 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
@@ -54,6 +58,9 @@ public class ChatClientGUI extends JFrame {
     private static final Color ERROR_TEXT = new Color(192, 57, 43);
     private static final Color SIDEBAR_BG = new Color(245, 247, 250);
 
+    private static final Color PLACEHOLDER_TEXT = new Color(145, 152, 161);
+    private static final String MESSAGE_PLACEHOLDER = "Write a message...";
+
     private final JTextPane chatPane = new JTextPane();
     private final StyledDocument chatDoc;
     private final Style serverStyle;
@@ -64,7 +71,23 @@ public class ChatClientGUI extends JFrame {
     private final DefaultListModel<String> userListModel = new DefaultListModel<String>();
     private final JLabel onlineLabel = new JLabel("Online (0)");
     private final JLabel statusLabel = new JLabel();
-    private final JTextField messageField = new JTextField();
+    private final JTextField messageField = new JTextField() {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getText().isEmpty() && isEnabled()) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setColor(PLACEHOLDER_TEXT);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                int x = getInsets().left;
+                int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                g2.drawString(MESSAGE_PLACEHOLDER, x, y);
+                g2.dispose();
+            }
+        }
+    };
     private final JButton sendButton = new JButton("Send");
     private final JButton disconnectButton = new JButton("Disconnect");
 
