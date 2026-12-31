@@ -162,8 +162,11 @@ public class ChatClientGUI extends JFrame {
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)
         ));
 
+        sendButton.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         sendButton.setBackground(ACCENT);
         sendButton.setForeground(Color.WHITE);
+        sendButton.setOpaque(true);
+        sendButton.setBorderPainted(false);
         sendButton.setFocusPainted(false);
         sendButton.setFont(new Font("SansSerif", Font.BOLD, 13));
         sendButton.setPreferredSize(new Dimension(90, 34));
