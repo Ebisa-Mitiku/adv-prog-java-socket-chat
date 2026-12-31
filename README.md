@@ -25,8 +25,7 @@ A multi-threaded client-server real-time chat application built with **Java TCP/
 ├── .gitignore
 ├── README.md
 ├── docs/
-│   ├── DEMO_SCRIPT.md          # Checklist for presentation & screenshots
-│   └── screenshots/            # Save screenshots of the running app here
+│   └── screenshots/            # Screenshots of the running application
 └── src/
     ├── ChatServer.java         # ServerSocket listener & thread-safe client registry
     ├── ClientHandler.java      # Runnable thread managing one connected client
@@ -105,5 +104,4 @@ java -cp out ChatClient
 ## Deliverables
 
 - **Source code:** All `.java` files inside [`src/`](src/)
-- **Screenshots:** Place captured screenshots in [`docs/screenshots/`](docs/screenshots/)
-- **Demo guide:** See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+- **Screenshots:** Saved inside [`docs/screenshots/`](docs/screenshots/)
