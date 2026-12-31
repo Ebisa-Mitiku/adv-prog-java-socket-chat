@@ -98,7 +98,7 @@ public class ChatClientGUI extends JFrame {
     private final AtomicBoolean connected = new AtomicBoolean(false);
 
     public ChatClientGUI() {
-        super("Company Chat");
+        super("Real-Time Chat Application");
         this.chatDoc = chatPane.getStyledDocument();
 
         this.serverStyle = chatPane.addStyle("server", null);
@@ -131,7 +131,7 @@ public class ChatClientGUI extends JFrame {
         header.setBackground(HEADER_BG);
         header.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
 
-        JLabel titleLabel = new JLabel("Company Real-Time Chat");
+        JLabel titleLabel = new JLabel("Real-Time Chat Application");
         titleLabel.setForeground(HEADER_FG);
         titleLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
 
@@ -290,7 +290,7 @@ public class ChatClientGUI extends JFrame {
             try {
                 String errorMessage = attemptConnection(currentHost, port, currentName);
                 if (errorMessage == null) {
-                    setTitle("Company Chat — " + username);
+                    setTitle("Real-Time Chat Application — " + username);
                     statusLabel.setText(username + " @ " + currentHost + ":" + port);
                     return true;
                 }
